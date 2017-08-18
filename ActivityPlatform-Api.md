@@ -1,4 +1,5 @@
 Welcome to the ActivityPlatform wiki!
+
 FORMAT: 1A
 # 活动平台 API
 用于设计活动及活动流程，活动报名，管理报名人员信息。
