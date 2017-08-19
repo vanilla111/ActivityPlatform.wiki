@@ -1,5 +1,3 @@
-Welcome to the ActivityPlatform wiki!
-
 FORMAT: 1A
 # 活动平台 API
 用于设计活动及活动流程，活动报名，管理报名人员信息。
@@ -438,11 +436,29 @@ FORMAT: 1A
 		    ]
 		}
 
-## 模版设计与操作 [/api/sms]
+## 短信模版设计与操作 [/api/sms]
 + Paremeters
 	+ sms_id 模版id
 
+## 模版测试 [/api/sms/test][POST]
+
++ Request
+
+		{
+			"token": "xxx...",
+			"rec_num": "15736335536",
+			"temp_id": 3
+		}
+
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success"
+		}
+
 ### 获取改用户所保存的短信模版列表 [GET]
+若用户在设计流程时选中了某个模版，如果这个模版它未测试过，则应该提示它 ``模版未测试，如使用该模版发送短信，可能会因为长度，敏感词等因素造成发送失败``
 
 + Request (application/json)
 
@@ -459,6 +475,7 @@ FORMAT: 1A
 		        "temp_id": 3,
 		        "temp_name": "通过面试",
 		        "content": "亲爱的${name}同学，恭喜你${content}。${next}。请注意诈骗等非法信息"
+		        "was_test": 0
 		    }
 		}
 		
@@ -518,12 +535,19 @@ FORMAT: 1A
 		
 		
 ### 修改短信模版属性 [/api/sms/{sms_id}][PUT]
-暂未实现该接口
+用了同一套验证，所以需要将每个属性都传过来
 
 + Request 
 
 		{
 			"token": "xxx...",
+			"admin_temp_id": 1,
+			"temp_name": "面试通过通知",
+			"variables": {
+				"name": "${full_name}",
+				"content": "恭喜你通过面试",
+				"next": "明天到数图参加面试"
+			}
 		}
 		
 
@@ -531,17 +555,18 @@ FORMAT: 1A
 
 		{
 		    "status": 1,
-		    "message": "信息修改成功"
+		    "message": "success"
 		}
 		
 ### 删除一个短信模版 [/api/sms/{sms_id}][DELETE]
-暂未实现
 	
 + Response 204 (application/json)
 
 # 申请信息
 
 ## 申请数据操作 [/api/applydata]
++ Parematers
+	+ enroll_id 申请信息的id
 
 ### 数据列表
 支持数据table的常用操作
@@ -556,7 +581,7 @@ FORMAT: 1A
 			"college": "计算机", //模糊查询
 			"flow_id": "1,2,3", //多个流程逗号分隔
 			"sortby": "updated_at|created_at|score|stu_code|grade", 
-			"sort": "asc|desc", //还没支持多个变量综合排序
+			"sort": "asc|desc", //还未支持多个变量综合排序
 			"page": 1,
 			"per_page": 20
 		}
@@ -612,4 +637,430 @@ FORMAT: 1A
 			"message": "添加成功"
 		}
 		
+### 获取一个申请信息的详情 [/api/applydata/{enroll_id}][GET]
 
++ Response 200 
+	
+		{
+		    "status": 1,
+		    "message": "success",
+		    "data": {
+		        "enroll_id": 1,
+		        "user_id": 38,
+		        "activity_key": "1000",
+		        "act_name": "【招新】红岩网校WEB开发部",
+		        "current_step": 2,
+		        "full_name": "刘祖意",
+		        "stu_code": 2015211519,
+		        "contact": "17623659604",
+		        "college": "0",
+		        "gender": "男",
+		        "grade": 2015,
+		        "status": 1,
+		        "was_send_sms": 0,
+		        "created_at": "2017-08-16 19:27:43",
+		        "updated_at": "2017-08-16 12:38:25",
+		        "score": false,
+		        "evaluation": false
+		    }
+		}
+		
+### 更新一个申请信息数据 [/api/applydata/{enroll_id}][PUT]
+每一个流程的数据共享存放位置，故分数，评价等历史信息不回保留
+
++ Request 
+
+		{
+			"token": "xxx...",
+			"contact": "17723947248",
+			"college": "软件",
+			"score": 88, //分数
+			"evaluation": "评价。。。",
+		}
+		
++ Response 200
+
+		{
+			"status": 1,
+			"message": "success"
+		}
+		
+### 删除一条申请信息 [/api/applydata/{enroll_id}][DELETE]
+
++ Response 204
+
+## 数据操作之升级到下一流程 [/api/applydata/operation/][POST]
+
++ Request 
+
+		{
+			"enroll_id": "1,2,3" //多个数据用逗号分隔
+			"flow_id": 1, //仅支持操作同一流程下的数据
+			"action": "up|de", //仅实现了升级操作（up）
+		}
+		
++ Response 200
+
+		{
+			"status": 1,
+			"message": "申请已进入处理队列，如有失败，请重新操作"
+		}
+		
+## 数据操作之导入CSV | Excel文件
+
+## 数据操作之导出CSV | Excel文件
+		
+## 数据操作之一键升级到下一个流程 [/api/applydata/onekeyup][POST]
+将发送过短信的数据升级到下一个流程
+
++ Request 
+
+		{
+			"token": "xxx...",
+			"flow_id": 1
+		}
+		
++ Response
+
+		{
+			"status": 1,
+			"message": "success"
+		}
+
+## 数据操作之发送短信 [/api/applydata/sendsms][POST]
+失败的情况有，越权操作，模版失效，短信余额不足，短信平台报错等等
+
++ Request
+
+		{
+			"token": "xxx...",
+			"flow_id": "1,2", //允许多个流程同时发送，但是短信模版需要一致才可，上限5个流程
+			"enroll_id": "1,2,3,4" //必需，同时为多个人发送短信
+		}
+		
++ Response 200
+
+		{
+			"status": 1,
+			"message": "发送任务已进入队列，如有失败请重新尝试"
+		}
+		
+## 获取短信发送历史
+还未实现
+
+# 用户
+
+## 用户登录 [/api/user/login]
+
++ Request
+
+		{
+			"stu_code": "2015211516",
+			"password": "123456"
+		}
+
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "登录成功",
+		    "data": "2015211519"
+		}
+
+## 用户报名 [/api/user/enroll]
+
++ Request
+
+		{
+			"act_key": "1000,10001" //多个活动逗号分隔
+		}
+		
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success"
+		}
+
+## 用户报名历史 [/api/user/applydata]
++ Request 
+
+		{
+			"page": 1,
+			"per_page": 10,
+			"name": "红岩网校", //模糊查询
+		}
+		
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success",
+		    "data": {
+		        "total": 1,
+		        "per_page": 5,
+		        "current_page": 1,
+		        "last_page": 1,
+		        "next_page_url": null,
+		        "prev_page_url": null,
+		        "from": 1,
+		        "to": 1,
+		        "data": [
+		            {
+		                "activity_key": "1000",
+		                "act_name": "【招新】红岩网校移动开发部",
+		                "current_step": 1,
+		                "status": 1,
+		                "score": false,
+		                "evaluation": false,
+		                "created_at": "2017-08-19 11:15:01"
+		            }
+		        ]
+		    }
+		}
+
+## 用户信息 [/api/user]
++ Parematers
+	+ stu_code 学号
+
+### 获取用户信息 [/api/user/{stu_code}][GET]
++ Response 200
+		
+		{
+		    "status": 1,
+		    "message": "success",
+		    "data": {
+		        "stu_code": "2015211519",
+		        "full_name": "刘祖意",
+		        "gender": "男",
+		        "college": "0",
+		        "contact": "15736335536"
+		    }
+		}
+		
+### 修改用户信息 [/api/user/{stu_code}][POST]
++ Request 
+
+		{
+			"contact": "17723947648"
+		}
+		
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success"
+		}
+
+
+# 超级管理员
+
+## 账号管理 [/api/admin/org]
+
+### 账号列表 [GET]
+
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success",
+		    "data": [
+		        {
+		            "admin_id": 2,
+		            "admin_name": "严澄",
+		            "account": "hywx",
+		            "pid": 0,
+		            "author_code": "20152111211",
+		            "author_phone": "13636335536",
+		            "out_of_dept": 2,
+		            "created_at": "2017-08-19 19:03:02",
+		            "updated_at": "2017-08-19 19:03:02",
+		            "sms_num": 100 //短息余额
+		        }
+		    ]
+		}
+
+### 添加一个账号 [POST]
+
++ Request
+
+		{
+			"token": "xxx...",
+			"account": "hywx",
+			"password": "123456",
+			"admin_name": "严澄",
+			"author_code": "2015211211",
+			"author_phone": "15736335536",
+			"out_of_dept": 2
+		}
+		
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success"
+		}
+
+### 获取一个账号详情 [/api/admin/org/{admin_id}][GET]
+这个接口显得多余，跟列表访问的信息是一样的
+
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success",
+		    "data": {
+		        "admin_id": 2,
+		        "admin_name": "严澄",
+		        "account": "hywx",
+		        "pid": 0,
+		        "author_code": "20152111211",
+		        "author_phone": "13636335536",
+		        "out_of_dept": 2,
+		        "created_at": "2017-08-19 19:03:02",
+		        "updated_at": "2017-08-19 19:03:02"
+		        "sms_num": 100
+		    }
+		}
+
+### 修改一个账号 [/api/admin/org/{admin_id}][PUT]
+
++ Request 
+
+		{
+			"token": "xxx...",
+			"password": "654321",
+			"admin_name": "xxx",
+			"author_coed": "1234567890",
+			"author_phone": "1234567890"
+		}
+		
++ Response 200
+
+		{
+			"status": 1,
+			"message": "success"
+		}
+
+### 冻结（删除）一个账号 [/api/admin/org/{admin_id}][DELETE]
+为实现
+
+## 短信模版管理 [/api/admin/smstemp]
+
+### 模版列表 [GET]
+
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success",
+		    "data": [
+		        {
+		            "admin_temp_id": 1,
+		            "sms_provider": 1,
+		            "admin_id": 1,
+		            "temp_name": "活动消息通知",
+		            "sms_temp": "亲爱的${name}同学，恭喜你${content}。${next}。请注意诈骗等非法信息",
+		            "sms_type": "normal",
+		            "sms_free_sign_name": "红岩网校工作站",
+		            "sms_id": "SMS_21705072",
+		            "sms_variables": "name,content,next",
+		            "dynamic_variables": {
+		                "name": {
+		                    "${full_name}": "姓名"
+		                },
+		                "content": "",
+		                "next": ""
+		            },
+		            "content": null,
+		            "type": 1,
+		            "status": 1,
+		            "created_at": "2017-08-16 18:38:13",
+		            "updated_at": "2017-08-16 18:38:13"
+		        }
+		    ]
+		}
+
+### 添加一个模版 [POST]
+这个接口的比较复杂，用的时候商量一下
+
++ Request
+
+		{
+			"tempName": "活动消息通知",
+			"smsTemp": "亲爱的${name}同学，恭喜你${content}。${next}。请注意诈骗等非法信息",
+			"smsID": "SMS_21705072",
+			"smsFreeSignName": "红岩网校工作站",
+			"smsVars": "name,content,next",
+			"dyVars": "{"name":{"${full_name}":"姓名"},"content":"","next":""}"
+		}
+		
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success"
+		}
+
+### 获取一个模版详情 [/api/amdin/smstemp/{admin\_temp\_id}][GET]
+
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success",
+		    "data": {
+		        "admin_temp_id": 1,
+		        "sms_provider": 1,
+		        "admin_id": 1,
+		        "temp_name": "活动消息通知",
+		        "sms_temp": "亲爱的${name}同学，恭喜你${content}。${next}。请注意诈骗等非法信息",
+		        "sms_type": "normal",
+		        "sms_free_sign_name": "红岩网校工作站",
+		        "sms_id": "SMS_21705072",
+		        "sms_variables": "name,content,next",
+		        "dynamic_variables": {
+		            "name": {
+		                "${full_name}": "姓名"
+		            },
+		            "content": "",
+		            "next": ""
+		        },
+		        "content": null,
+		        "type": 1,
+		        "status": 1,
+		        "created_at": "2017-08-16 18:38:13",
+		        "updated_at": "2017-08-16 18:38:13"
+		    }
+		}
+
+### 修改一个模版 [/api/amdin/smstemp/{admin\_temp\_id}][PUT]
+未实现。不建议修改，如果这个模版已被投入使用，会引发麻烦的错误
+
+### 删除一个模版 [/api/amdin/smstemp/{admin\_temp\_id}][DELETE]
+未实现.
+
+## 短信充值 [/api/admin/smscharge][POST]
+只能为管理员账户充值，其子账户暂不支持充值.``sms_num`` 为整数，会在原来的值上进行加减。改接口限制同一个ip每三秒调用一次
+
++ Request 
+
+		{
+			"token": "xxx...",
+			"amdin_id": "2",
+			"sms_num": 100
+		}
+		
++ Response 200
+
+		{
+		    "status": 1,
+		    "message": "success"
+		}
+
+# 微信端报名
+		
+
+
+
+		
