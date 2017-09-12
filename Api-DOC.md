@@ -706,9 +706,41 @@ FORMAT: 1A
 			"message": "申请已进入处理队列，如有失败，请重新操作"
 		}
 		
-## 数据操作之导入CSV | Excel文件
+## 数据操作之导入CSV | Excel文件 [/api/applydata/excel][POST]
+请求是发起一个文件上传请求，文件格式限制为excel文件格式，内容顺序为（姓名，学号，联系方式）
++ Request (application/file)
 
-## 数据操作之导出CSV | Excel文件
+		{
+			"token": "xxx...",
+			"flow_id": 2,
+			"excel":  //excel文件
+		}
+		
++ Response
+
+		{
+	    	"status": 1,
+		    "message": "导入成功"
+		}
+
+## 数据操作之导出CSV | Excel文件[/api/applydata/excel][GET]
+导出excel文件时需将当前用户所勾选筛选条件请求重新发送至该API，但此时page,per_page参数将不再起作用。
++ Request 
+		
+		{
+			"token": "xxx...",
+			"act_key": 1000,
+			"name": "王", //模糊查询
+			"stu_code": "2015", //模糊查询
+			"college": "计算机", //模糊查询
+			"flow_id": "1,2,3", //多个流程逗号分隔
+			"sortby": "updated_at|created_at|score|stu_code|grade", 
+			"sort": "asc|desc", //还未支持多个变量综合排序
+		}
+		
++ Response (application/file)
+
+
 		
 ## 数据操作之一键升级到下一个流程 [/api/applydata/onekeyup][POST]
 将发送过短信的数据升级到下一个流程
@@ -745,8 +777,48 @@ FORMAT: 1A
 			"message": "发送任务已进入队列，如有失败请重新尝试"
 		}
 		
-## 获取短信发送历史
-还未实现
+## 获取短信发送历史 [/api/sms/history][GET]
++ Request
+
+		{
+			"token": "xxx...",
+			"page": 1,
+			"per_page": 20, //默认50
+			"status": 1 // 1代表发送成功， 其余代表失败
+		}
+		
++ Response
+
+		{
+		    "status": 1,
+		    "message": "success",
+		    "data": {
+		        "total": 2,
+		        "per_page": 50,
+		        "current_page": 1,
+		        "last_page": 1,
+		        "next_page_url": null,
+		        "prev_page_url": null,
+		        "from": 1,
+		        "to": 2,
+		        "data": [
+		            {
+		                "request_id": "3jvtyjelw64q",
+		                "content": null,
+		                "msg": "*",
+		                "sub_code": null,
+		                "sub_msg": null
+		            },  // 该记录类型代表发送成功
+		            {
+		                "request_id": "ej6p1guvj58e",
+		                "content": null,
+		                "msg": "Remote service error",
+		                "sub_code": "isv.PARAM_LENGTH_LIMIT",
+		                "sub_msg": "变量长度超过限制"
+		            }  // 该记录类型代表发送失败
+		        ]
+		    }
+		}
 
 # 用户
 
@@ -1060,7 +1132,9 @@ FORMAT: 1A
 
 # 微信端报名
 		
+## 获取用户信息及活动列表
 
+## 报名
 
 
 		
